@@ -1,46 +1,47 @@
 #include <iostream>
-#include<string>
+#include <string>
 #include <fstream>
-#include<iomanip>
+#include <iomanip>
 #include <vector>
 using namespace std;
 
-
 struct Patient {
-	int IDPatient;
-	string NameP;
-	int AgeP;
-	string DiseaseP;
-	float TimeP;
-	int BillP = 0;
+    int IDPatient;
+    string NameP;
+    int AgeP;
+    string DiseaseP;
+    int hour, minute;
+    int BillP = 0;
 };
 
 struct Doctor {
-	string NameD;
-	float TimeIn;
-	float TimeOut;
-	float salaryD;
-	vector<Patient> patients;
+    string NameD;
+    int inHour, inMin;
+    int outHour, outMin;
+    float salaryD;
+    vector<Patient> patients;
 };
+
 struct Appointment {
     int IDPatient;
     string NameP;
     string NameD;
-    float TimeA;
+    int hour, minute;
 };
-
 
 vector<Patient> AllPatients;
 int Pcount = 0;
-int DayCount = 0;
 vector<Doctor> AllDoctors;
 int Dcount = 0;
 vector<Appointment> AllAppointments;
 int Acount = 0;
 
 bool AssignDoctor(Patient P) {
+    int patientTime = P.hour * 60 + P.minute;
     for (int i = 0; i < Dcount; i++) {
-        if (P.TimeP > AllDoctors[i].TimeIn && P.TimeP < AllDoctors[i].TimeOut) {
+        int doctorIn = AllDoctors[i].inHour * 60 + AllDoctors[i].inMin;
+        int doctorOut = AllDoctors[i].outHour * 60 + AllDoctors[i].outMin;
+        if (patientTime >= doctorIn && patientTime <= doctorOut) {
             AllDoctors[i].patients.push_back(P);
             return true;
         }
@@ -49,48 +50,41 @@ bool AssignDoctor(Patient P) {
 }
 
 void addPatient() {
-	Patient P1;
+    Patient P1;
     cin.ignore();
-	cout << "Enter Patient Name: \n";
+    cout << "Enter Patient Name: \n";
     getline(cin, P1.NameP);
-	cout << "Enter Patient ID: \n";
-	cin >> P1.IDPatient;
-	cout << "Enter Patient Age: \n";
-	cin >> P1.AgeP;
-	cout << "Enter Patient Disease: \n";
+    cout << "Enter Patient ID: \n";
+    cin >> P1.IDPatient;
+    cout << "Enter Patient Age: \n";
+    cin >> P1.AgeP;
+    cout << "Enter Patient Disease: \n";
     cin.ignore();
     getline(cin, P1.DiseaseP);
-	cout << "Enter Time: (Format e.g: 12.20)\n";
-	cin >> P1.TimeP;
-    if (AssignDoctor(P1) == true) {
+    cout << "Enter Time (HH MM): \n";
+    cin >> P1.hour >> P1.minute;
+
+    if (AssignDoctor(P1)) {
         AllPatients.push_back(P1);
         Pcount++;
         cout << "Doctor Assigned \n";
-
+    } else {
+        cout << "Doctor not available \n";
     }
-    else { cout << "Doctor not available \n"; }
 }
+
 void addAppointment() {
     Appointment A1;
-
-
     cout << "Enter Patient Name: \n";
     cin.ignore();
     getline(cin, A1.NameP);
-
     cout << "Enter Patient ID: \n";
     cin >> A1.IDPatient;
-
-
     cout << "Enter Doctor Name: \n";
     cin.ignore();
     getline(cin, A1.NameD);
-
-    cout << "Enter Appointment Time: \n";
-    cin >> A1.TimeA;
-    if (A1.TimeA > 23.59 || A1.TimeA < 0.00) {
-        cout << "Invalid time. Please re enter time: ";
-    }
+    cout << "Enter Appointment Time (HH MM): \n";
+    cin >> A1.hour >> A1.minute;
 
     AllAppointments.push_back(A1);
     Acount++;
@@ -102,50 +96,45 @@ void addAppointment() {
     }
 
     file << A1.NameP << " "
-        << A1.IDPatient << " "
-        << A1.NameD << " "
-        << A1.TimeA << endl;
+         << A1.IDPatient << " "
+         << A1.NameD << " "
+         << A1.hour << ":" << A1.minute << endl;
 
     file.close();
-
     cout << "Appointment Added Successfully!\n";
 }
 
 void DisplayAppointments() {
     ifstream file("appointments.txt");
-
     if (!file) {
         cout << "Error opening file!\n";
         return;
     }
 
-    Appointment A;
+    string nameP, nameD, time;
+    int id;
     bool found = false;
 
     cout << "\n--- Appointment List ---\n";
-
-    while (file >> A.NameP >> A.IDPatient >> A.NameD >> A.TimeA) {
+    while (file >> nameP >> id >> nameD >> time) {
         found = true;
-
-        cout << "\nPatient Name: " << A.NameP << endl;
-        cout << "Patient ID: " << A.IDPatient << endl;
-        cout << "Doctor Name: " << A.NameD << endl;
-        cout << "Appointment Time: " << A.TimeA << endl;
+        cout << "\nPatient Name: " << nameP << endl;
+        cout << "Patient ID: " << id << endl;
+        cout << "Doctor Name: " << nameD << endl;
+        cout << "Appointment Time: " << time << endl;
     }
 
     if (!found) {
         cout << "No Appointments Found!\n";
     }
-
     file.close();
 }
 
 void Billing() {
     ifstream file("billing.txt");
-
     if (!file) {
         cout << "Error opening file!" << endl;
-        return ;
+        return;
     }
 
     int totalBill = 0;
@@ -155,76 +144,57 @@ void Billing() {
     cout << "Enter number of services patient used: ";
     cin >> NoB;
     cin.ignore();
+
     for (int i = 0; i < NoB; i++) {
-        cout << "Enter service name from the list below: \n X-Ray \n Blood Test \n CT Scan \n Minor Surgery \n Heart Surgery \n Kidney Transplant \n OPD Charges \n Full Body Scan \n ";
+        cout << "Enter service name:\n";
         getline(cin, SelectedB);
 
-        
-        file.clear(); //clears eof flags so that it can be read again
-        file.seekg(0); //returns to line 0 ->start of file
+        file.clear();
+        file.seekg(0);
 
         string line;
-        bool found = false;
-
         while (getline(file, line)) {
-            
-            if (line.find(SelectedB) != string::npos) { //npos returned if SelectedB not found & line index ret if found
-                int amount = stoi(line.substr(line.find_last_of(' ') + 1)); //string to int conv -> file has nums as strings 
+            if (line.find(SelectedB) != string::npos) {
+                int amount = stoi(line.substr(line.find_last_of(' ') + 1));
                 totalBill += amount;
-                found = true;
                 break;
             }
-        }
-
-        if (!found) {
-            cout << "Service not found!" << endl;
         }
     }
 
     file.close();
-
     cout << "\nTotal Bill of Patient: " << totalBill << endl;
-
 }
 
-//Billing Patient List Doctor List
 void Pdischarge(int ID) {
     for (int i = 0; i < Pcount; i++) {
         if (AllPatients[i].IDPatient == ID) {
             AllPatients.erase(AllPatients.begin() + i);
-            cout << "Patient discharged!" << endl;
             Pcount--;
+            cout << "Patient discharged!" << endl;
+            return;
         }
-        else { cout << "Patient not found!! \n"; }
     }
+    cout << "Patient not found!! \n";
 }
 
 void DisplaySalary() {
     for (int i = 0; i < Dcount; i++) {
-        cout << "Doctors Name: " << AllDoctors[i].NameD << endl << "Doctors Salary: $" << AllDoctors[i].salaryD << endl << endl;
-
+        cout << "Doctors Name: " << AllDoctors[i].NameD << endl;
+        cout << "Doctors Salary: $" << AllDoctors[i].salaryD << endl << endl;
     }
-        
 }
+
 void addDoctor() {
     Doctor D1;
     cin.ignore();
-
     cout << "Enter Doctor Name: \n";
     getline(cin, D1.NameD);
+    cout << "Enter Time In (HH MM): \n";
+    cin >> D1.inHour >> D1.inMin;
+    cout << "Enter Time Out (HH MM): \n";
+    cin >> D1.outHour >> D1.outMin;
 
-    cout << "Enter Time In: \n";
-    cin >> D1.TimeIn;
-    if (D1.TimeIn > 23.59 || D1.TimeIn < 0.00) {
-        cout << "Invalid time. Please re enter time: ";
-    }
-
-    cout << "Enter Time Out: \n";
-    cin >> D1.TimeOut;
-    if (D1.TimeOut > 23.59 || D1.TimeOut < 0.00) {
-        cout << "Invalid time. Please re enter time: ";
-    }
-    
     AllDoctors.push_back(D1);
     Dcount++;
 
@@ -235,19 +205,21 @@ void addDoctor() {
     }
 
     file << D1.NameD << " "
-        << D1.TimeIn << " "
-        << D1.TimeOut << " "
-        << D1.salaryD << endl;
+         << D1.inHour << ":" << D1.inMin << " "
+         << D1.outHour << ":" << D1.outMin << " "
+         << D1.salaryD << endl;
 
     file.close();
-
     cout << "Doctor Added \n";
 }
 
 void Doctors() {
-    cout << "Doctors " << endl << endl;
+    cout << "Doctors \n\n";
     for (int i = 0; i < Dcount; i++) {
-        cout << "Doctors Name: " << AllDoctors[i].NameD << ": " << AllDoctors[i].TimeIn << " to " << AllDoctors[i].TimeOut << endl;
+        cout << "Doctors Name: " << AllDoctors[i].NameD << ": "
+             << AllDoctors[i].inHour << ":" << AllDoctors[i].inMin
+             << " to "
+             << AllDoctors[i].outHour << ":" << AllDoctors[i].outMin << endl;
     }
 }
 
@@ -271,7 +243,6 @@ int main() {
         case 1:
             addPatient();
             break;
-
         case 2: {
             int id;
             cout << "Enter Patient ID: ";
@@ -279,42 +250,29 @@ int main() {
             Pdischarge(id);
             break;
         }
-
-        
-        
-
         case 3:
             Billing();
             break;
-
         case 4:
             DisplaySalary();
             break;
-        
-        case 5: 
+        case 5:
             addDoctor();
             break;
-
-
         case 6:
             Doctors();
             break;
-
         case 7:
             addAppointment();
             break;
-
         case 8:
             DisplayAppointments();
             break;
-
         case 9:
             break;
-
         default:
             cout << "Invalid Choice!\n";
         }
     } while (choice != 9);
-            return 0;
-    } 
-
+    return 0;
+}
