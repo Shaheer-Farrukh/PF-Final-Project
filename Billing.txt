@@ -1,0 +1,8 @@
+X-Ray 300
+Blood Test 250
+CT Scan 500
+Minor Surgery 1000
+Heart Surgery 8000
+Kidney Transplant 5000
+OPD Charges 800
+Full Body Scan 2500
