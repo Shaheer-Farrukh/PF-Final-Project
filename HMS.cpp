@@ -3,7 +3,12 @@
 #include <fstream>
 #include <iomanip>
 #include <vector>
+#include <windows.h>
 using namespace std;
+
+void setColor(int c) {
+    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
+}
 
 struct Patient {
     int IDPatient;
@@ -52,7 +57,9 @@ bool AssignDoctor(Patient P) {
 void addPatient() {
     Patient P1;
     cin.ignore();
+    setColor(11);
     cout << "Enter Patient Name: \n";
+    setColor(7);
     getline(cin, P1.NameP);
     cout << "Enter Patient ID: \n";
     cin >> P1.IDPatient;
@@ -67,15 +74,20 @@ void addPatient() {
     if (AssignDoctor(P1)) {
         AllPatients.push_back(P1);
         Pcount++;
+        setColor(10);
         cout << "Doctor Assigned \n";
     } else {
+        setColor(12);
         cout << "Doctor not available \n";
     }
+    setColor(7);
 }
 
 void addAppointment() {
     Appointment A1;
+    setColor(11);
     cout << "Enter Patient Name: \n";
+    setColor(7);
     cin.ignore();
     getline(cin, A1.NameP);
     cout << "Enter Patient ID: \n";
@@ -91,7 +103,9 @@ void addAppointment() {
 
     ofstream file("appointments.txt", ios::app);
     if (!file) {
+        setColor(12);
         cout << "Error opening file!\n";
+        setColor(7);
         return;
     }
 
@@ -101,13 +115,17 @@ void addAppointment() {
          << A1.hour << ":" << A1.minute << endl;
 
     file.close();
+    setColor(10);
     cout << "Appointment Added Successfully!\n";
+    setColor(7);
 }
 
 void DisplayAppointments() {
     ifstream file("appointments.txt");
     if (!file) {
+        setColor(12);
         cout << "Error opening file!\n";
+        setColor(7);
         return;
     }
 
@@ -115,7 +133,10 @@ void DisplayAppointments() {
     int id;
     bool found = false;
 
+    setColor(14);
     cout << "\n--- Appointment List ---\n";
+    setColor(7);
+
     while (file >> nameP >> id >> nameD >> time) {
         found = true;
         cout << "\nPatient Name: " << nameP << endl;
@@ -125,7 +146,9 @@ void DisplayAppointments() {
     }
 
     if (!found) {
+        setColor(12);
         cout << "No Appointments Found!\n";
+        setColor(7);
     }
     file.close();
 }
@@ -133,7 +156,9 @@ void DisplayAppointments() {
 void Billing() {
     ifstream file("billing.txt");
     if (!file) {
+        setColor(12);
         cout << "Error opening file!" << endl;
+        setColor(7);
         return;
     }
 
@@ -163,7 +188,9 @@ void Billing() {
     }
 
     file.close();
+    setColor(10);
     cout << "\nTotal Bill of Patient: " << totalBill << endl;
+    setColor(7);
 }
 
 void Pdischarge(int ID) {
@@ -171,16 +198,22 @@ void Pdischarge(int ID) {
         if (AllPatients[i].IDPatient == ID) {
             AllPatients.erase(AllPatients.begin() + i);
             Pcount--;
+            setColor(10);
             cout << "Patient discharged!" << endl;
+            setColor(7);
             return;
         }
     }
+    setColor(12);
     cout << "Patient not found!! \n";
+    setColor(7);
 }
 
 void DisplaySalary() {
     for (int i = 0; i < Dcount; i++) {
+        setColor(11);
         cout << "Doctors Name: " << AllDoctors[i].NameD << endl;
+        setColor(7);
         cout << "Doctors Salary: $" << AllDoctors[i].salaryD << endl << endl;
     }
 }
@@ -188,8 +221,12 @@ void DisplaySalary() {
 void addDoctor() {
     Doctor D1;
     cin.ignore();
+    setColor(11);
     cout << "Enter Doctor Name: \n";
+    setColor(7);
     getline(cin, D1.NameD);
+    cout << "Enter Doctor Salary: \n";
+    cin >> D1.salaryD;
     cout << "Enter Time In (HH MM): \n";
     cin >> D1.inHour >> D1.inMin;
     cout << "Enter Time Out (HH MM): \n";
@@ -200,7 +237,9 @@ void addDoctor() {
 
     ofstream file("doctorschedule.txt", ios::app);
     if (!file) {
+        setColor(12);
         cout << "Error opening file\n";
+        setColor(7);
         return;
     }
 
@@ -210,11 +249,15 @@ void addDoctor() {
          << D1.salaryD << endl;
 
     file.close();
+    setColor(10);
     cout << "Doctor Added \n";
+    setColor(7);
 }
 
 void Doctors() {
+    setColor(14);
     cout << "Doctors \n\n";
+    setColor(7);
     for (int i = 0; i < Dcount; i++) {
         cout << "Doctors Name: " << AllDoctors[i].NameD << ": "
              << AllDoctors[i].inHour << ":" << AllDoctors[i].inMin
@@ -227,7 +270,9 @@ int main() {
     cout << fixed << setprecision(2);
     int choice;
     do {
+        setColor(11);
         cout << "-------- HOSPITAL MANAGEMENT SYSTEM --------\n\n";
+        setColor(7);
         cout << "1. Add Patient \n";
         cout << "2. Discharge Patient \n";
         cout << "3. Generate Bill \n";
@@ -240,9 +285,7 @@ int main() {
         cin >> choice;
 
         switch (choice) {
-        case 1:
-            addPatient();
-            break;
+        case 1: addPatient(); break;
         case 2: {
             int id;
             cout << "Enter Patient ID: ";
@@ -250,28 +293,17 @@ int main() {
             Pdischarge(id);
             break;
         }
-        case 3:
-            Billing();
-            break;
-        case 4:
-            DisplaySalary();
-            break;
-        case 5:
-            addDoctor();
-            break;
-        case 6:
-            Doctors();
-            break;
-        case 7:
-            addAppointment();
-            break;
-        case 8:
-            DisplayAppointments();
-            break;
-        case 9:
-            break;
+        case 3: Billing(); break;
+        case 4: DisplaySalary(); break;
+        case 5: addDoctor(); break;
+        case 6: Doctors(); break;
+        case 7: addAppointment(); break;
+        case 8: DisplayAppointments(); break;
+        case 9: break;
         default:
+            setColor(12);
             cout << "Invalid Choice!\n";
+            setColor(7);
         }
     } while (choice != 9);
     return 0;
